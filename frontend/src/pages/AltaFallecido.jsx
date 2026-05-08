@@ -13,8 +13,7 @@ const AltaFallecido = ({ onBack }) => {
     fallecido_fecha_nacimiento: '',
     fallecido_nacionalidad: '',
     fallecido_estado_civil: '',
-    fallecido_sexo: '',
-    fallecido_lugar_nacimiento: '',
+    fallecido_genero: '',
     fallecido_domicilio: '',
     fallecido_domicilio_nro: '',
     fallecido_localidad: '',
@@ -129,7 +128,7 @@ const AltaFallecido = ({ onBack }) => {
       <button className="back-button" onClick={onBack}>← Volver al Inicio</button>
       <h2>Alta de Fallecido</h2>
 
-      <form onSubmit={handleSubmit} className="fune-form">
+      <form onSubmit={handleSubmit} className="fune-form" autoComplete="off">
         {/* CABECERA */}
         <section className="form-section">
           <div className="form-row">
@@ -212,6 +211,16 @@ const AltaFallecido = ({ onBack }) => {
             <div className="form-group">
               <label>Nacionalidad</label>
               <input type="text" name="fallecido_nacionalidad" value={formData.fallecido_nacionalidad} onChange={handleChange} />
+            </div>
+            <div className="form-group">
+              <label>Género</label>
+              <select name="fallecido_genero" value={formData.fallecido_genero} onChange={handleChange}>
+                <option value="">Seleccionar...</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+                <option value="Otro">Otro</option>
+                <option value="No especifica">No especifica</option>
+              </select>
             </div>
           </div>
 
@@ -370,6 +379,10 @@ const AltaFallecido = ({ onBack }) => {
               <label>Hora</label>
               <input type="time" name="fallecimiento_hora" value={formData.fallecimiento_hora} onChange={handleChange} />
             </div>
+            <div className="form-group">
+              <label>Sala</label>
+              <input type="text" name="fallecimiento_sala" value={formData.fallecimiento_sala} onChange={handleChange} />
+            </div>
           </div>
           <div className="form-row">
             <div className="form-group" style={{ flex: 3 }}>
@@ -393,12 +406,6 @@ const AltaFallecido = ({ onBack }) => {
             <div className="form-group">
               <label>Nombre del Médico</label>
               <input type="text" name="fallecimiento_medico" value={formData.fallecimiento_medico} onChange={handleChange} />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Sala</label>
-              <input type="text" name="fallecimiento_sala" value={formData.fallecimiento_sala} onChange={handleChange} />
             </div>
           </div>
         </section>

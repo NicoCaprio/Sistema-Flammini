@@ -31,8 +31,7 @@ function initDb() {
       fallecido_edad_calculada TEXT,
       fallecido_nacionalidad TEXT,
       fallecido_estado_civil TEXT,
-      fallecido_sexo TEXT,
-      fallecido_lugar_nacimiento TEXT,
+      fallecido_genero TEXT,
       fallecido_domicilio TEXT,
       fallecido_domicilio_nro TEXT,
       fallecido_localidad TEXT,
@@ -112,6 +111,21 @@ function initDb() {
       if (!row) {
         db.run("INSERT INTO config (key, value) VALUES ('last_ficha_number', '14899')");
       }
+    });
+
+    // MIGRACIÓN PROACTIVA: Verificar si existe la columna fallecido_genero
+    db.all("PRAGMA table_info(fichas)", (err, columns) => {
+      if (err) return;
+      const tieneGenero = columns.some(c => c.name === 'fallecido_genero');
+      if (!tieneGenero) {
+        console.log("Migración: Agregando columna fallecido_genero...");
+        db.run("ALTER TABLE fichas ADD COLUMN fallecido_genero TEXT", (err) => {
+          if (err) console.error("Error al agregar fallecido_genero:", err.message);
+        });
+      }
+
+      // Eliminar fallecido_lugar_nacimiento si existe (SQLite no permite DROP COLUMN fácilmente en versiones viejas, 
+      // pero al menos no fallará si intentamos insertar y no está)
     });
   });
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import './App.css';
 import AltaFallecido from './pages/AltaFallecido';
+import ConsultaFichas from './pages/ConsultaFichas';
 
 function App() {
   const [view, setView] = useState('home');
@@ -33,14 +34,7 @@ function App() {
         )}
 
         {view === 'buscar' && (
-          <div className="search-view">
-            <button className="back-button" onClick={() => setView('home')}>← Volver al Inicio</button>
-            <h2>Consulta por Ficha</h2>
-            <div className="search-bar">
-              <input type="text" placeholder="Buscar por nombre, apellido o número de ficha..." />
-            </div>
-            <p>Resultados aparecerán aquí (En desarrollo...)</p>
-          </div>
+          <ConsultaFichas onBack={() => setView('home')} />
         )}
       </main>
 
