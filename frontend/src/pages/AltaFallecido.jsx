@@ -4,13 +4,13 @@ import axios from 'axios';
 const AltaFallecido = ({ onBack }) => {
   const [formData, setFormData] = useState({
     fecha_contratacion: new Date().toISOString().split('T')[0],
-    numero_beneficio: '',
     mutual: '',
     fallecido_nombres: '',
     fallecido_apellidos: '',
     fallecido_dni_tipo: 'DNI',
     fallecido_dni_numero: '',
     fallecido_fecha_nacimiento: '',
+    fallecido_hora_nacimiento: '',
     fallecido_nacionalidad: '',
     fallecido_estado_civil: '',
     fallecido_genero: '',
@@ -24,8 +24,6 @@ const AltaFallecido = ({ onBack }) => {
     fallecido_conyuge_nombre: '',
     fallecido_conyuge_dni_tipo: 'DNI',
     fallecido_conyuge_dni_numero: '',
-    fallecido_reparticion: '',
-    fallecido_legajo: '',
     conforme_nombres: '',
     conforme_apellidos: '',
     conforme_dni_tipo: 'DNI',
@@ -73,32 +71,84 @@ const AltaFallecido = ({ onBack }) => {
   });
 
   const [esMenor, setEsMenor] = useState(false);
+  const [esBebe, setEsBebe] = useState(false); // < 1 día
   const [edadVisible, setEdadVisible] = useState("");
   const [loading, setLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [resultadoFicha, setResultadoFicha] = useState(null);
 
-  // Lógica para detectar si es menor de 14 años y calcular edad visible
+  // Lógica para detectar si es menor de 14 años y calcular edad visible compleja
   useEffect(() => {
-    if (formData.fallecido_fecha_nacimiento && formData.fecha_contratacion) {
-      const nac = new Date(formData.fallecido_fecha_nacimiento);
-      const cont = new Date(formData.fecha_contratacion);
+    if (formData.fallecido_fecha_nacimiento && formData.fallecimiento_fecha) {
+      const nac = new Date(`${formData.fallecido_fecha_nacimiento}T${formData.fallecido_hora_nacimiento || '00:00'}`);
+      const fall = new Date(`${formData.fallecimiento_fecha}T${formData.fallecimiento_hora || '00:00'}`);
       
-      if (!isNaN(nac.getTime()) && !isNaN(cont.getTime())) {
-        let edad = cont.getFullYear() - nac.getFullYear();
-        const m = cont.getMonth() - nac.getMonth();
-        if (m < 0 || (m === 0 && cont.getDate() < nac.getDate())) {
-          edad--;
+      if (!isNaN(nac.getTime()) && !isNaN(fall.getTime())) {
+        const diffMs = fall - nac;
+        const diffHrs = diffMs / (1000 * 60 * 60);
+        const diffDays = diffMs / (1000 * 60 * 60 * 24);
+
+        // Determinamos si mostramos el campo de Hora de Nacimiento (esBebe)
+        // Lo mostramos si la diferencia es menor a 48 horas para cubrir el caso de "1 día" 
+        // y permitir al usuario refinar con la hora exacta si en realidad fueron menos de 24hs.
+        const mostrarHoraNac = diffHrs < 48;
+        setEsBebe(mostrarHoraNac);
+
+        if (diffMs < 0) {
+          setEdadVisible("0 horas");
+          setEsMenor(true);
+          return;
         }
-        setEsMenor(edad < 14);
-        setEdadVisible(edad >= 0 ? edad.toString() : "0");
+
+        // 1. Menos de 24 horas REALES (con horas incluidas)
+        if (diffHrs < 24) {
+          const horas = Math.floor(diffHrs);
+          setEdadVisible(`${horas} ${horas === 1 ? 'hora' : 'horas'}`);
+          setEsMenor(true);
+          return;
+        }
+
+        // 2. Menos de 1 mes (30 días)
+        if (diffDays < 30) {
+          const dias = Math.floor(diffDays);
+          setEdadVisible(`${dias} ${dias === 1 ? 'día' : 'días'}`);
+          setEsMenor(true);
+          return;
+        }
+
+        // 3. Cálculo de meses y años
+        let years = fall.getFullYear() - nac.getFullYear();
+        let months = fall.getMonth() - nac.getMonth();
+        let days = fall.getDate() - nac.getDate();
+
+        if (days < 0) {
+          months--;
+          const ultimoDiaMesAnterior = new Date(fall.getFullYear(), fall.getMonth(), 0).getDate();
+          days += ultimoDiaMesAnterior;
+        }
+
+        if (months < 0) {
+          years--;
+          months += 12;
+        }
+
+        setEsMenor(years < 14);
+
+        if (years < 1) {
+          const totalMonths = (years * 12) + months;
+          setEdadVisible(`${totalMonths} ${totalMonths === 1 ? 'mes' : 'meses'}`);
+        } else {
+          setEdadVisible(`${years} ${years === 1 ? 'año' : 'años'}`);
+        }
       } else {
         setEdadVisible("");
+        setEsBebe(false);
       }
     } else {
       setEdadVisible("");
+      setEsBebe(false);
     }
-  }, [formData.fallecido_fecha_nacimiento, formData.fecha_contratacion]);
+  }, [formData.fallecido_fecha_nacimiento, formData.fallecido_hora_nacimiento, formData.fallecimiento_fecha, formData.fallecimiento_hora]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -137,9 +187,15 @@ const AltaFallecido = ({ onBack }) => {
               <input type="date" name="fecha_contratacion" value={formData.fecha_contratacion} onChange={handleChange} />
             </div>
             <div className="form-group">
-              <label>Nº Beneficio</label>
-              <input type="text" name="numero_beneficio" value={formData.numero_beneficio} onChange={handleChange} />
+              <label>Fecha Fallecimiento</label>
+              <input type="date" name="fallecimiento_fecha" value={formData.fallecimiento_fecha} onChange={handleChange} />
             </div>
+            <div className="form-group">
+              <label>Hora Fallecimiento</label>
+              <input type="time" name="fallecimiento_hora" value={formData.fallecimiento_hora} onChange={handleChange} />
+            </div>
+          </div>
+          <div className="form-row">
             <div className="form-group">
               <label>Mutual</label>
               <input type="text" name="mutual" value={formData.mutual} onChange={handleChange} placeholder="Nombre de la mutual" />
@@ -179,6 +235,12 @@ const AltaFallecido = ({ onBack }) => {
               <label>Fecha Nacimiento</label>
               <input type="date" name="fallecido_fecha_nacimiento" value={formData.fallecido_fecha_nacimiento} onChange={handleChange} />
             </div>
+            {esBebe && (
+              <div className="form-group">
+                <label>Hora Nacimiento</label>
+                <input type="time" name="fallecido_hora_nacimiento" value={formData.fallecido_hora_nacimiento} onChange={handleChange} />
+              </div>
+            )}
             <div className="form-group">
               <label>Edad</label>
               <input type="text" value={edadVisible} readOnly className="readonly-input" placeholder="Se calcula solo..." />
@@ -260,16 +322,6 @@ const AltaFallecido = ({ onBack }) => {
             <div className="advanced-box">
               <div className="form-row">
                 <div className="form-group">
-                  <label>Repartición</label>
-                  <input type="text" name="fallecido_reparticion" value={formData.fallecido_reparticion} onChange={handleChange} />
-                </div>
-                <div className="form-group">
-                  <label>Legajo</label>
-                  <input type="text" name="fallecido_legajo" value={formData.fallecido_legajo} onChange={handleChange} />
-                </div>
-              </div>
-              <div className="form-row">
-                <div className="form-group">
                   <label>Cónyuge (Nombre)</label>
                   <input type="text" name="fallecido_conyuge_nombre" value={formData.fallecido_conyuge_nombre} onChange={handleChange} />
                 </div>
@@ -280,6 +332,49 @@ const AltaFallecido = ({ onBack }) => {
               </div>
             </div>
           )}
+        </section>
+
+        {/* DATOS FALLECIMIENTO */}
+        <section className="form-section">
+          <h3>Datos sobre el Fallecimiento</h3>
+          <div className="form-row">
+            <div className="form-group">
+              <label>Fecha Fallecimiento (Cabecera)</label>
+              <input type="date" value={formData.fallecimiento_fecha} readOnly className="readonly-input" />
+            </div>
+            <div className="form-group">
+              <label>Hora Fallecimiento (Cabecera)</label>
+              <input type="time" value={formData.fallecimiento_hora} readOnly className="readonly-input" />
+            </div>
+            <div className="form-group">
+              <label>Sala</label>
+              <input type="text" name="fallecimiento_sala" value={formData.fallecimiento_sala} onChange={handleChange} />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group" style={{ flex: 3 }}>
+              <label>Lugar de Fallecimiento (Dirección/Hospital)</label>
+              <input type="text" name="fallecimiento_lugar" value={formData.fallecimiento_lugar} onChange={handleChange} />
+            </div>
+            <div className="form-group">
+              <label>N°</label>
+              <input type="text" name="fallecimiento_lugar_nro" value={formData.fallecimiento_lugar_nro} onChange={handleChange} />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label>Localidad</label>
+              <input type="text" name="fallecimiento_localidad" value={formData.fallecimiento_localidad} onChange={handleChange} />
+            </div>
+            <div className="form-group">
+              <label>Provincia</label>
+              <input type="text" name="fallecimiento_provincia" value={formData.fallecimiento_provincia} onChange={handleChange} />
+            </div>
+            <div className="form-group">
+              <label>Nombre del Médico</label>
+              <input type="text" name="fallecimiento_medico" value={formData.fallecimiento_medico} onChange={handleChange} />
+            </div>
+          </div>
         </section>
 
         {/* CONFORME / AUTORIZANTE */}
@@ -365,49 +460,6 @@ const AltaFallecido = ({ onBack }) => {
               </div>
             </div>
           )}
-        </section>
-
-        {/* DATOS FALLECIMIENTO */}
-        <section className="form-section">
-          <h3>Datos sobre el Fallecimiento</h3>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Fecha Fallecimiento</label>
-              <input type="date" name="fallecimiento_fecha" value={formData.fallecimiento_fecha} onChange={handleChange} />
-            </div>
-            <div className="form-group">
-              <label>Hora</label>
-              <input type="time" name="fallecimiento_hora" value={formData.fallecimiento_hora} onChange={handleChange} />
-            </div>
-            <div className="form-group">
-              <label>Sala</label>
-              <input type="text" name="fallecimiento_sala" value={formData.fallecimiento_sala} onChange={handleChange} />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="form-group" style={{ flex: 3 }}>
-              <label>Lugar de Fallecimiento (Dirección/Hospital)</label>
-              <input type="text" name="fallecimiento_lugar" value={formData.fallecimiento_lugar} onChange={handleChange} />
-            </div>
-            <div className="form-group">
-              <label>N°</label>
-              <input type="text" name="fallecimiento_lugar_nro" value={formData.fallecimiento_lugar_nro} onChange={handleChange} />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Localidad</label>
-              <input type="text" name="fallecimiento_localidad" value={formData.fallecimiento_localidad} onChange={handleChange} />
-            </div>
-            <div className="form-group">
-              <label>Provincia</label>
-              <input type="text" name="fallecimiento_provincia" value={formData.fallecimiento_provincia} onChange={handleChange} />
-            </div>
-            <div className="form-group">
-              <label>Nombre del Médico</label>
-              <input type="text" name="fallecimiento_medico" value={formData.fallecimiento_medico} onChange={handleChange} />
-            </div>
-          </div>
         </section>
 
         {/* BOTÓN GUARDAR */}

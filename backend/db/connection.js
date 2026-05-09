@@ -19,7 +19,6 @@ function initDb() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       numero_ficha INTEGER UNIQUE,
       fecha_contratacion TEXT,
-      numero_beneficio TEXT,
       mutual TEXT,
       
       -- Datos del Fallecido
@@ -28,6 +27,7 @@ function initDb() {
       fallecido_dni_tipo TEXT,
       fallecido_dni_numero TEXT,
       fallecido_fecha_nacimiento TEXT,
+      fallecido_hora_nacimiento TEXT,
       fallecido_edad_calculada TEXT,
       fallecido_nacionalidad TEXT,
       fallecido_estado_civil TEXT,
@@ -46,10 +46,6 @@ function initDb() {
       fallecido_conyuge_nombre TEXT,
       fallecido_conyuge_dni_tipo TEXT,
       fallecido_conyuge_dni_numero TEXT,
-      
-      -- Datos Laborales (Avanzado)
-      fallecido_reparticion TEXT,
-      fallecido_legajo TEXT,
       
       -- Datos Conforme (Autorizante)
       conforme_nombres TEXT,
@@ -121,6 +117,14 @@ function initDb() {
         console.log("Migración: Agregando columna fallecido_genero...");
         db.run("ALTER TABLE fichas ADD COLUMN fallecido_genero TEXT", (err) => {
           if (err) console.error("Error al agregar fallecido_genero:", err.message);
+        });
+      }
+
+      const tieneHoraNac = columns.some(c => c.name === 'fallecido_hora_nacimiento');
+      if (!tieneHoraNac) {
+        console.log("Migración: Agregando columna fallecido_hora_nacimiento...");
+        db.run("ALTER TABLE fichas ADD COLUMN fallecido_hora_nacimiento TEXT", (err) => {
+          if (err) console.error("Error al agregar fallecido_hora_nacimiento:", err.message);
         });
       }
 

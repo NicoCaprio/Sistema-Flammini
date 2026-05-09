@@ -173,7 +173,6 @@ const ConsultaFichas = ({ onBack }) => {
             <div className="modal-body scrollable">
               <ViewSection title="Datos Generales" data={{
                 "Fecha Contratación": selectedFicha.fecha_contratacion,
-                "Nº Beneficio": selectedFicha.numero_beneficio,
                 "Mutual": selectedFicha.mutual
               }} />
               <ViewSection title="Datos del Fallecido" data={{
