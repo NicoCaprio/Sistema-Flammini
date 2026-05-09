@@ -6,6 +6,7 @@ const fichaController = require('../controllers/fichaController');
 router.post('/', fichaController.crearFicha);
 router.get('/buscar', fichaController.buscarFichas);
 router.get('/:id', fichaController.getFichaById);
+router.put('/:id', fichaController.actualizarFicha);
 router.delete('/:id', fichaController.eliminarFicha);
 
 module.exports = router;

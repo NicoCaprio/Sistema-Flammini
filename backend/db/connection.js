@@ -19,7 +19,6 @@ function initDb() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       numero_ficha INTEGER UNIQUE,
       fecha_contratacion TEXT,
-      numero_beneficio TEXT,
       mutual TEXT,
       
       -- Datos del Fallecido
@@ -28,11 +27,11 @@ function initDb() {
       fallecido_dni_tipo TEXT,
       fallecido_dni_numero TEXT,
       fallecido_fecha_nacimiento TEXT,
+      fallecido_hora_nacimiento TEXT,
       fallecido_edad_calculada TEXT,
       fallecido_nacionalidad TEXT,
       fallecido_estado_civil TEXT,
-      fallecido_sexo TEXT,
-      fallecido_lugar_nacimiento TEXT,
+      fallecido_genero TEXT,
       fallecido_domicilio TEXT,
       fallecido_domicilio_nro TEXT,
       fallecido_localidad TEXT,
@@ -47,10 +46,6 @@ function initDb() {
       fallecido_conyuge_nombre TEXT,
       fallecido_conyuge_dni_tipo TEXT,
       fallecido_conyuge_dni_numero TEXT,
-      
-      -- Datos Laborales (Avanzado)
-      fallecido_reparticion TEXT,
-      fallecido_legajo TEXT,
       
       -- Datos Conforme (Autorizante)
       conforme_nombres TEXT,
@@ -112,6 +107,29 @@ function initDb() {
       if (!row) {
         db.run("INSERT INTO config (key, value) VALUES ('last_ficha_number', '14899')");
       }
+    });
+
+    // MIGRACIÓN PROACTIVA: Verificar si existe la columna fallecido_genero
+    db.all("PRAGMA table_info(fichas)", (err, columns) => {
+      if (err) return;
+      const tieneGenero = columns.some(c => c.name === 'fallecido_genero');
+      if (!tieneGenero) {
+        console.log("Migración: Agregando columna fallecido_genero...");
+        db.run("ALTER TABLE fichas ADD COLUMN fallecido_genero TEXT", (err) => {
+          if (err) console.error("Error al agregar fallecido_genero:", err.message);
+        });
+      }
+
+      const tieneHoraNac = columns.some(c => c.name === 'fallecido_hora_nacimiento');
+      if (!tieneHoraNac) {
+        console.log("Migración: Agregando columna fallecido_hora_nacimiento...");
+        db.run("ALTER TABLE fichas ADD COLUMN fallecido_hora_nacimiento TEXT", (err) => {
+          if (err) console.error("Error al agregar fallecido_hora_nacimiento:", err.message);
+        });
+      }
+
+      // Eliminar fallecido_lugar_nacimiento si existe (SQLite no permite DROP COLUMN fácilmente en versiones viejas, 
+      // pero al menos no fallará si intentamos insertar y no está)
     });
   });
 }
